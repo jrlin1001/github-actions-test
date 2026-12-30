@@ -1,0 +1,43 @@
+name: Hosted runner diagnostics
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/diagnostics.yml']
+
+permissions: {}
+
+jobs:
+  linux:
+    name: Linux (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Confirm Linux execution
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = Linux
+          test "$(uname -s)" = Linux
+          printf 'Linux started at %s UTC on %s (kernel %s)\n' \
+            "$(date -u '+%Y-%m-%d %H:%M:%S')" "$RUNNER_ARCH" "$(uname -r)" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
+  windows:
+    name: Windows (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 3
+    steps:
+      - name: Confirm Windows execution
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_OS -ne 'Windows' -or -not $IsWindows) {
+            throw 'Expected a Windows runner'
+          }
+          $utc = [DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm:ss')
+          $version = [Environment]::OSVersion.Version
+          $message = "Windows started at $utc UTC on $env:RUNNER_ARCH (version $version)"
+          Write-Output $message
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value $message
